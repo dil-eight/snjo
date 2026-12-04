@@ -9,6 +9,7 @@ import (
 
 	"github.com/creachadair/jrpc2"
 
+	"github.com/dil-eight/snjo/runtime/ai"
 	"github.com/dil-eight/snjo/runtime/device"
 )
 
@@ -193,5 +194,77 @@ func TestInvalidAndUnknown(t *testing.T) {
 	var raw json.RawMessage
 	if err := cli.CallResult(ctx, "protocol.version", nil, &raw); err != nil || !json.Valid(raw) {
 		t.Fatalf("version raw = %s (%v)", raw, err)
+	}
+}
+
+type fakeAI struct{ err error }
+
+func (f fakeAI) ID() string { return "fake" }
+func (f fakeAI) Health(context.Context) (ai.Health, error) {
+	return ai.Health{Available: true, Variant: "Fake", ContextSize: 8192}, nil
+}
+func (f fakeAI) Generate(_ context.Context, r ai.Request) (ai.Response, error) {
+	if f.err != nil {
+		return ai.Response{}, f.err
+	}
+	return ai.Response{Content: json.RawMessage(`{"echo":"` + r.Prompt + `"}`), ElapsedMs: 3}, nil
+}
+
+func startAI(t *testing.T, p ai.Provider) (*jrpc2.Client, func()) {
+	t.Helper()
+	sr, cw := io.Pipe()
+	cr, sw := io.Pipe()
+	srv := New(&fakeBackend{ctrl: &fakeController{}}, "test-runtime").WithAI(p)
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(context.Background(), sr, sw) }()
+	cli := jrpc2.NewClient(CappedLine(DefaultMaxLine)(cr, cw), nil)
+	return cli, func() { cli.Close(); <-done }
+}
+
+func TestAIMethods(t *testing.T) {
+	cli, stop := startAI(t, fakeAI{})
+	defer stop()
+	ctx := context.Background()
+
+	var h ai.Health
+	if err := cli.CallResult(ctx, "ai.provider.health", nil, &h); err != nil || !h.Available || h.ContextSize != 8192 {
+		t.Fatalf("health = %+v, %v", h, err)
+	}
+	var res ai.Response
+	err := cli.CallResult(ctx, "ai.generate", map[string]any{"prompt": "hi", "schema": map[string]any{"type": "object"}}, &res)
+	if err != nil || string(res.Content) != `{"echo":"hi"}` || res.ElapsedMs != 3 {
+		t.Fatalf("generate = %+v, %v", res, err)
+	}
+	_, err = cli.Call(ctx, "ai.generate", map[string]any{"prompt": "hi"})
+	var je *jrpc2.Error
+	if !errors.As(err, &je) || je.Code != jrpc2.InvalidParams {
+		t.Fatalf("missing schema: %v", err)
+	}
+}
+
+func TestAIProviderErrorsKeepDetail(t *testing.T) {
+	cli, stop := startAI(t, fakeAI{err: &ai.Error{Code: -32010, Message: "model unavailable", Detail: "deviceNotEligible"}})
+	defer stop()
+	_, err := cli.Call(context.Background(), "ai.generate", map[string]any{"prompt": "x", "schema": map[string]any{"type": "object"}})
+	var je *jrpc2.Error
+	if !errors.As(err, &je) || je.Code != CodeProviderError {
+		t.Fatalf("err = %v", err)
+	}
+	var d struct {
+		ProviderCode int    `json:"providerCode"`
+		Detail       string `json:"detail"`
+	}
+	if json.Unmarshal(je.Data, &d) != nil || d.ProviderCode != -32010 || d.Detail != "deviceNotEligible" {
+		t.Fatalf("data = %s", je.Data)
+	}
+}
+
+func TestAIMethodsAreAbsentWithoutProvider(t *testing.T) {
+	cli, stop := start(t, &fakeBackend{ctrl: &fakeController{}})
+	defer stop()
+	_, err := cli.Call(context.Background(), "ai.provider.health", nil)
+	var je *jrpc2.Error
+	if !errors.As(err, &je) || je.Code != jrpc2.MethodNotFound {
+		t.Fatalf("err = %v", err)
 	}
 }

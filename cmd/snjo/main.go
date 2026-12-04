@@ -3,6 +3,8 @@
 //	snjo devices list [--json]
 //	snjo observe [--app ID] [--device ID] [--relaunch] [--metro-host H --metro-port P] [--dismiss-overlay]
 //	             [--screenshot PATH] [--json] [--keep-session]
+//	snjo ai health
+//	snjo ai suggest --goal TEXT [--observation FILE]
 //	snjo version
 package main
 
@@ -38,7 +40,7 @@ func main() {
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: snjo <devices list|observe|version> [flags]")
+		return errors.New("usage: snjo <devices list|observe|ai|version> [flags]")
 	}
 	adapter := agentdevice.New(agentdevice.ExecRunner{})
 	switch args[0] {
@@ -50,6 +52,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			return errors.New("usage: snjo devices list [--json]")
 		}
 		return devicesList(ctx, adapter, args[2:], stdout)
+	case "ai":
+		return aiCommand(ctx, args[1:], stdout)
 	case "observe":
 		return observe(ctx, adapter, args[1:], stdout, stderr)
 	default:

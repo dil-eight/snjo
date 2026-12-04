@@ -11,6 +11,7 @@ import (
 	"github.com/creachadair/jrpc2"
 	"github.com/creachadair/jrpc2/handler"
 
+	"github.com/dil-eight/snjo/runtime/ai"
 	"github.com/dil-eight/snjo/runtime/device"
 )
 
@@ -25,6 +26,8 @@ const (
 	CodeToolError jrpc2.Code = -32000
 	// CodeNotConnected means the device was not connected with device.connect.
 	CodeNotConnected jrpc2.Code = -32001
+	// CodeProviderError means the AI provider failed or is unavailable.
+	CodeProviderError jrpc2.Code = -32002
 )
 
 // Backend provides devices to the server.
@@ -36,6 +39,7 @@ type Backend interface {
 // Server implements the protocol on top of a Backend.
 type Server struct {
 	backend Backend
+	ai      ai.Provider
 	version string
 	maxLine int
 
@@ -46,6 +50,12 @@ type Server struct {
 // New returns a server. runtimeVersion is reported by protocol.version.
 func New(b Backend, runtimeVersion string) *Server {
 	return &Server{backend: b, version: runtimeVersion, maxLine: DefaultMaxLine, conns: map[string]device.Controller{}}
+}
+
+// WithAI enables the ai.* methods using the given provider and returns the server.
+func (s *Server) WithAI(p ai.Provider) *Server {
+	s.ai = p
+	return s
 }
 
 type deviceParams struct {
@@ -77,6 +87,10 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.WriteCloser) error
 		"device.observe":     handler.New(s.deviceObserve),
 		"device.execute":     handler.New(s.deviceExecute),
 		"application.launch": handler.New(s.applicationLaunch),
+	}
+	if s.ai != nil {
+		methods["ai.provider.health"] = handler.New(s.aiHealth)
+		methods["ai.generate"] = handler.New(s.aiGenerate)
 	}
 	srv := jrpc2.NewServer(methods, nil).Start(CappedLine(s.maxLine)(r, w))
 	stopped := make(chan struct{})
@@ -216,4 +230,32 @@ func toRPCError(err error) error {
 	default:
 		return err
 	}
+}
+
+func (s *Server) aiHealth(ctx context.Context) (ai.Health, error) {
+	h, err := s.ai.Health(ctx)
+	if err != nil {
+		return ai.Health{}, toAIError(err)
+	}
+	return h, nil
+}
+
+func (s *Server) aiGenerate(ctx context.Context, req ai.Request) (ai.Response, error) {
+	if req.Prompt == "" || len(req.Schema) == 0 {
+		return ai.Response{}, jrpc2.Errorf(jrpc2.InvalidParams, "prompt and schema are required")
+	}
+	res, err := s.ai.Generate(ctx, req)
+	if err != nil {
+		return ai.Response{}, toAIError(err)
+	}
+	return res, nil
+}
+
+// toAIError maps a provider failure to CodeProviderError, keeping the provider's code and detail.
+func toAIError(err error) error {
+	var ae *ai.Error
+	if errors.As(err, &ae) {
+		return jrpc2.Errorf(CodeProviderError, "%s", ae.Message).WithData(map[string]any{"providerCode": ae.Code, "detail": ae.Detail})
+	}
+	return jrpc2.Errorf(CodeProviderError, "%s", err.Error())
 }

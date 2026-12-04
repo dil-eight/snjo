@@ -34,3 +34,6 @@ artifacts/
 *.pem
 *.p12
 *.key
+
+# Swift
+/native/**/.build/

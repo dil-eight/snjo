@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/dil-eight/snjo/adapters/ai/applebridge"
 	"github.com/dil-eight/snjo/adapters/devices/agentdevice"
 	"github.com/dil-eight/snjo/runtime/server"
 )
@@ -25,7 +26,9 @@ func main() {
 	defer stop()
 
 	backend := agentdevice.New(agentdevice.ExecRunner{})
-	if err := server.New(backend, version).Serve(ctx, os.Stdin, os.Stdout); err != nil {
+	apple := &applebridge.Provider{}
+	defer apple.Close()
+	if err := server.New(backend, version).WithAI(apple).Serve(ctx, os.Stdin, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "snjo-runtime:", err)
 		os.Exit(1)
 	}
