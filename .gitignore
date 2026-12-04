@@ -1,0 +1,36 @@
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Go
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Snjo local data: never commit screenshots, databases or credentials
+.snjo/artifacts/
+.snjo/*.db
+.snjo/*.sqlite*
+artifacts/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
