@@ -102,3 +102,34 @@ func TestReplyWithoutToolUseIsAnError(t *testing.T) {
 		t.Fatal("want an error")
 	}
 }
+
+func TestForcedToolRefusalFallsBackToAutoAndRemembersIt(t *testing.T) {
+	var choices []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		var body map[string]any
+		_ = json.Unmarshal(b, &body)
+		choice := body["tool_choice"].(map[string]any)["type"].(string)
+		choices = append(choices, choice)
+		if choice == "tool" {
+			w.WriteHeader(400)
+			_, _ = io.WriteString(w, `{"error":{"type":"invalid_request_error","message":"tool_choice: type \"tool\" and \"any\" are not supported for this model."}}`)
+			return
+		}
+		if !strings.Contains(body["system"].(string), "calling the") {
+			t.Errorf("auto mode must ask for the tool in the system prompt: %v", body["system"])
+		}
+		_, _ = io.WriteString(w, `{"content":[{"type":"tool_use","input":{"ok":true}}]}`)
+	}))
+	defer srv.Close()
+	p := &Provider{Key: testKey, BaseURL: srv.URL, Model: "m"}
+	for i := 0; i < 2; i++ {
+		res, err := p.Generate(context.Background(), ai.Request{Instructions: "x", Prompt: "p", Schema: json.RawMessage(`{}`)})
+		if err != nil || string(res.Content) != `{"ok":true}` {
+			t.Fatalf("call %d: %v %s", i, err, res.Content)
+		}
+	}
+	if strings.Join(choices, ",") != "tool,auto,auto" {
+		t.Fatalf("choices: %v (the refusal must be remembered)", choices)
+	}
+}

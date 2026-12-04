@@ -9,11 +9,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dil-eight/snjo/runtime/ai"
@@ -42,6 +44,11 @@ type Provider struct {
 	HTTP *http.Client
 	// MaxTokens bounds the answer; zero means 1024.
 	MaxTokens int
+
+	mu sync.Mutex
+	// autoChoice is set once a model has refused a forced tool call; later requests
+	// then ask for the tool in the instructions instead.
+	autoChoice bool
 }
 
 var _ ai.Provider = (*Provider)(nil)
@@ -124,8 +131,28 @@ type response struct {
 	} `json:"error"`
 }
 
+// forcedToolRefused reports an API refusal of tool_choice "tool" for this model.
+func forcedToolRefused(err error) bool {
+	var ae *ai.Error
+	return errors.As(err, &ae) && ae.Code == http.StatusBadRequest && strings.Contains(ae.Detail, "tool_choice")
+}
+
 // Generate implements ai.Provider.
 func (p *Provider) Generate(ctx context.Context, req ai.Request) (ai.Response, error) {
+	p.mu.Lock()
+	auto := p.autoChoice
+	p.mu.Unlock()
+	res, err := p.generate(ctx, req, auto)
+	if err != nil && !auto && forcedToolRefused(err) {
+		p.mu.Lock()
+		p.autoChoice = true
+		p.mu.Unlock()
+		return p.generate(ctx, req, true)
+	}
+	return res, err
+}
+
+func (p *Provider) generate(ctx context.Context, req ai.Request, auto bool) (ai.Response, error) {
 	key := p.key()
 	if key == "" {
 		return ai.Response{}, &ai.Error{Code: 401, Message: "no API key", Detail: "ANTHROPIC_API_KEY is not set"}
@@ -137,14 +164,14 @@ func (p *Provider) Generate(ctx context.Context, req ai.Request) (ai.Response, e
 	body, err := json.Marshal(request{
 		Model:     p.model(),
 		MaxTokens: max,
-		System:    req.Instructions,
+		System:    system(req.Instructions, auto),
 		Messages:  []message{{Role: "user", Content: req.Prompt}},
 		Tools: []tool{{
 			Name:        toolName,
 			Description: "Give the answer in the required shape.",
 			InputSchema: req.Schema,
 		}},
-		ToolChoice: map[string]any{"type": "tool", "name": toolName},
+		ToolChoice: toolChoice(auto),
 	})
 	if err != nil {
 		return ai.Response{}, &ai.Error{Code: 400, Message: "bad request", Detail: err.Error()}
@@ -189,6 +216,22 @@ func (p *Provider) Generate(ctx context.Context, req ai.Request) (ai.Response, e
 		}
 	}
 	return ai.Response{}, &ai.Error{Code: res.StatusCode, Message: "no structured answer in the reply"}
+}
+
+// toolChoice forces the answer tool, or leaves the choice to the model for models that
+// do not accept a forced tool call.
+func toolChoice(auto bool) map[string]any {
+	if auto {
+		return map[string]any{"type": "auto"}
+	}
+	return map[string]any{"type": "tool", "name": toolName}
+}
+
+func system(instructions string, auto bool) string {
+	if !auto {
+		return instructions
+	}
+	return strings.TrimSpace(instructions + "\n\nAnswer only by calling the \"" + toolName + "\" tool, once.")
 }
 
 // scrub removes the key from text that may be shown to a user or written to a report.
