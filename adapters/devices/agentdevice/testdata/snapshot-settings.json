@@ -1,0 +1,420 @@
+{
+  "success": true,
+  "data": {
+    "nodes": [
+      {
+        "index": 0,
+        "type": "Other",
+        "role": "_TtC7SwiftUIP33_ACC2C5639A7D76F611E170E831FCA49118SwiftUIApplication",
+        "subrole": "UIApplication",
+        "label": "Settings",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 402,
+          "height": 874
+        },
+        "enabled": true,
+        "depth": 0,
+        "pid": 32968,
+        "hittable": false,
+        "ref": "e1",
+        "kind": "other"
+      },
+      {
+        "index": 1,
+        "parentIndex": 0,
+        "type": "NavigationBar",
+        "role": "SwiftUI.UIKitNavigationBar",
+        "subrole": "UINavigationBar",
+        "identifier": "Settings",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "width": 402,
+          "height": 106
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 32968,
+        "hittable": true,
+        "ref": "e2",
+        "kind": "navigation-bar"
+      },
+      {
+        "index": 2,
+        "parentIndex": 0,
+        "type": "CollectionView",
+        "role": "SwiftUI.UpdateCoalescingCollectionView",
+        "subrole": "UICollectionView",
+        "rect": {
+          "x": 0,
+          "y": 116,
+          "width": 402,
+          "height": 672
+        },
+        "enabled": true,
+        "depth": 1,
+        "pid": 32968,
+        "hittable": true,
+        "hiddenContentBelow": true,
+        "ref": "e3",
+        "kind": "collection"
+      },
+      {
+        "index": 3,
+        "parentIndex": 2,
+        "type": "Image",
+        "role": "UIImageView",
+        "identifier": "AdditionalDimmingOverlay",
+        "rect": {
+          "x": 0,
+          "y": 738,
+          "width": 402,
+          "height": 50
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": false,
+        "ref": "e4",
+        "kind": "image"
+      },
+      {
+        "index": 4,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 168,
+          "width": 370,
+          "height": 90.33333333333331
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Apple Account",
+        "ref": "e5",
+        "kind": "cell"
+      },
+      {
+        "index": 5,
+        "parentIndex": 4,
+        "type": "Button",
+        "role": "SwiftUI.AccessibilityNode",
+        "subrole": "UIResponder",
+        "label": "Apple Account, Sign in to access your iCloud data, the App Store, Apple services, and more.",
+        "identifier": "com.apple.settings.primaryAppleAccount",
+        "rect": {
+          "x": 16,
+          "y": 168,
+          "width": 370,
+          "height": 90.33333333333331
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 32968,
+        "hittable": true,
+        "ref": "e6",
+        "kind": "button"
+      },
+      {
+        "index": 6,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 293.3333333333333,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "General",
+        "identifier": "com.apple.settings.general",
+        "ref": "e7",
+        "kind": "cell"
+      },
+      {
+        "index": 7,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 345.33333333333337,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Accessibility",
+        "identifier": "com.apple.settings.accessibility",
+        "ref": "e8",
+        "kind": "cell"
+      },
+      {
+        "index": 8,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 397.33333333333337,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Action Button",
+        "identifier": "com.apple.settings.actionButton",
+        "ref": "e9",
+        "kind": "cell"
+      },
+      {
+        "index": 9,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 449.3333333333333,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Apple Intelligence & Siri",
+        "identifier": "com.apple.settings.siri",
+        "ref": "e10",
+        "kind": "cell"
+      },
+      {
+        "index": 10,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 501.3333333333333,
+          "width": 370,
+          "height": 51.99999999999994
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Camera",
+        "identifier": "com.apple.settings.camera",
+        "ref": "e11",
+        "kind": "cell"
+      },
+      {
+        "index": 11,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 553.3333333333333,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Home Screen & App Library",
+        "identifier": "com.apple.settings.homeScreen",
+        "ref": "e12",
+        "kind": "cell"
+      },
+      {
+        "index": 12,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 605.3333333333333,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Search",
+        "identifier": "com.apple.settings.search",
+        "ref": "e13",
+        "kind": "cell"
+      },
+      {
+        "index": 13,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 657.3333333333333,
+          "width": 370,
+          "height": 52
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "StandBy",
+        "identifier": "com.apple.settings.standBy",
+        "ref": "e14",
+        "kind": "cell"
+      },
+      {
+        "index": 14,
+        "parentIndex": 2,
+        "type": "Cell",
+        "role": "SwiftUI.ListCollectionViewCell",
+        "subrole": "UICollectionViewListCell",
+        "rect": {
+          "x": 16,
+          "y": 744.3333333333334,
+          "width": 370,
+          "height": 43.66666666666663
+        },
+        "enabled": true,
+        "depth": 2,
+        "pid": 32968,
+        "hittable": true,
+        "label": "Screen Time",
+        "identifier": "com.apple.settings.screenTime",
+        "ref": "e15",
+        "kind": "cell"
+      },
+      {
+        "index": 15,
+        "parentIndex": 0,
+        "type": "SearchField",
+        "role": "UISearchBarTextField",
+        "label": "Search",
+        "value": "Search",
+        "placeholder": "Search",
+        "rect": {
+          "x": 32.99999999999994,
+          "y": 803,
+          "width": 336,
+          "height": 38
+        },
+        "enabled": true,
+        "depth": 2,
+        "password": false,
+        "editable": true,
+        "pid": 32968,
+        "hittable": true,
+        "ref": "e16",
+        "kind": "search"
+      },
+      {
+        "index": 16,
+        "parentIndex": 15,
+        "type": "Button",
+        "role": "UIDictationSearchButton",
+        "label": "Dictate",
+        "identifier": "Dictate",
+        "rect": {
+          "x": 335.6666666666667,
+          "y": 811,
+          "width": 17.333333333333314,
+          "height": 22
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 32968,
+        "hittable": true,
+        "ref": "e17",
+        "kind": "button"
+      },
+      {
+        "index": 17,
+        "parentIndex": 15,
+        "type": "Button",
+        "role": "UIDictationSearchButton",
+        "label": "Dictate",
+        "identifier": "Dictate",
+        "rect": {
+          "x": 335.6666666666667,
+          "y": 811,
+          "width": 17.333333333333314,
+          "height": 22
+        },
+        "enabled": true,
+        "depth": 3,
+        "pid": 32968,
+        "hittable": true,
+        "ref": "e18",
+        "kind": "button"
+      }
+    ],
+    "truncated": false,
+    "appName": "Settings",
+    "appBundleId": "com.apple.Preferences",
+    "visibility": {
+      "partial": true,
+      "visibleNodeCount": 18,
+      "totalNodeCount": 18,
+      "reasons": [
+        "scroll-hidden-below"
+      ]
+    },
+    "keyboard": {
+      "kind": "absent",
+      "treeBound": true
+    },
+    "viewport": {
+      "width": 402,
+      "height": 874
+    },
+    "presentedSurface": "absent",
+    "snapshotQualityNotes": [
+      {
+        "code": "regular-geometry-clipped",
+        "clippedNodeCount": 12,
+        "droppedNodeCount": 0
+      }
+    ],
+    "snapshotDiagnostics": {
+      "stats": {
+        "count": 4,
+        "p50Ms": 52,
+        "p95Ms": 3110,
+        "maxMs": 3110,
+        "slowThresholdMs": 1500,
+        "platform": "ios",
+        "backends": {
+          "apple-runner": 1,
+          "simulator-ax-bridge": 3
+        }
+      }
+    },
+    "refsGeneration": 728928
+  }
+}

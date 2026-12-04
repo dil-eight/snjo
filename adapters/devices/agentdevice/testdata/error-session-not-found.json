@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "error": {
+    "code": "SESSION_NOT_FOUND",
+    "message": "No active session \"snjo-x\". Run agent-device open <app> --session snjo-x first.",
+    "hint": "Run agent-device session list to see the sessions this daemon holds."
+  }
+}
