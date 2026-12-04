@@ -9,8 +9,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/dil-eight/snjo/adapters/ai/anthropic"
 	"github.com/dil-eight/snjo/adapters/ai/applebridge"
 	"github.com/dil-eight/snjo/adapters/devices/agentdevice"
+	"github.com/dil-eight/snjo/runtime/ai"
 	"github.com/dil-eight/snjo/runtime/server"
 )
 
@@ -26,10 +28,28 @@ func main() {
 	defer stop()
 
 	backend := agentdevice.New(agentdevice.ExecRunner{})
-	apple := &applebridge.Provider{}
-	defer apple.Close()
-	if err := server.New(backend, version).WithAI(apple).Serve(ctx, os.Stdin, os.Stdout); err != nil {
+	provider, closeProvider, err := newProvider(os.Getenv("SNJO_AI_PROVIDER"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "snjo-runtime:", err)
+		os.Exit(2)
+	}
+	defer closeProvider()
+	if err := server.New(backend, version).WithAI(provider).Serve(ctx, os.Stdin, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "snjo-runtime:", err)
 		os.Exit(1)
+	}
+}
+
+// newProvider picks the model provider: "apple" (default, on-device) or "anthropic"
+// (bring your own key, read from ANTHROPIC_API_KEY).
+func newProvider(name string) (ai.Provider, func(), error) {
+	switch name {
+	case "", "apple":
+		apple := &applebridge.Provider{}
+		return apple, func() { apple.Close() }, nil
+	case "anthropic":
+		return &anthropic.Provider{}, func() {}, nil
+	default:
+		return nil, nil, fmt.Errorf("unknown SNJO_AI_PROVIDER %q (want apple or anthropic)", name)
 	}
 }
