@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -266,5 +267,30 @@ func TestAIMethodsAreAbsentWithoutProvider(t *testing.T) {
 	var je *jrpc2.Error
 	if !errors.As(err, &je) || je.Code != jrpc2.MethodNotFound {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// A client that writes its requests and closes the input must still get its replies.
+func TestRepliesAreFlushedAfterInputCloses(t *testing.T) {
+	sr, cw := io.Pipe()
+	cr, sw := io.Pipe()
+	srv := New(&fakeBackend{ctrl: &fakeController{}}, "test-runtime")
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(context.Background(), sr, sw) }()
+
+	go func() {
+		_, _ = cw.Write([]byte(`{"jsonrpc":"2.0","id":1,"method":"protocol.version"}` + "\n"))
+		_, _ = cw.Write([]byte(`{"jsonrpc":"2.0","id":2,"method":"device.list"}` + "\n"))
+		_ = cw.Close()
+	}()
+	got, err := io.ReadAll(cr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := bytes.Count(got, []byte("\n")); n != 2 {
+		t.Fatalf("got %d replies, want 2:\n%s", n, got)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("Serve: %v", err)
 	}
 }

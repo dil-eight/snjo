@@ -92,7 +92,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.WriteCloser) error
 		methods["ai.provider.health"] = handler.New(s.aiHealth)
 		methods["ai.generate"] = handler.New(s.aiGenerate)
 	}
-	srv := jrpc2.NewServer(methods, nil).Start(CappedLine(s.maxLine)(r, w))
+	srv := jrpc2.NewServer(methods, nil).Start(drain(CappedLine(s.maxLine))(r, w))
 	stopped := make(chan struct{})
 	go func() {
 		select {
