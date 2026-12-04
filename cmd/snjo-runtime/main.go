@@ -11,6 +11,7 @@ import (
 
 	"github.com/dil-eight/snjo/adapters/ai/anthropic"
 	"github.com/dil-eight/snjo/adapters/ai/applebridge"
+	"github.com/dil-eight/snjo/adapters/ai/command"
 	"github.com/dil-eight/snjo/adapters/ai/openai"
 	"github.com/dil-eight/snjo/adapters/devices/agentdevice"
 	"github.com/dil-eight/snjo/runtime/ai"
@@ -43,7 +44,8 @@ func main() {
 
 // newProvider picks the model provider: "apple" (default, on-device), "anthropic"
 // (bring your own key, ANTHROPIC_API_KEY) or "openai" (OPENAI_API_KEY, or a local
-// OpenAI-compatible server through SNJO_OPENAI_BASE_URL).
+// OpenAI-compatible server through SNJO_OPENAI_BASE_URL) or "command" (a program
+// named in SNJO_AI_COMMAND, for any other model or tool).
 func newProvider(name string) (ai.Provider, func(), error) {
 	switch name {
 	case "", "apple":
@@ -51,9 +53,11 @@ func newProvider(name string) (ai.Provider, func(), error) {
 		return apple, func() { apple.Close() }, nil
 	case "anthropic":
 		return &anthropic.Provider{}, func() {}, nil
+	case "command":
+		return &command.Provider{}, func() {}, nil
 	case "openai":
 		return &openai.Provider{}, func() {}, nil
 	default:
-		return nil, nil, fmt.Errorf("unknown SNJO_AI_PROVIDER %q (want apple, anthropic or openai)", name)
+		return nil, nil, fmt.Errorf("unknown SNJO_AI_PROVIDER %q (want apple, anthropic, openai or command)", name)
 	}
 }
