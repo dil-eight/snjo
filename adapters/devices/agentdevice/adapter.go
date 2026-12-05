@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/dil-eight/snjo/runtime/device"
 )
@@ -322,6 +323,14 @@ func (c *Controller) Execute(ctx context.Context, a device.Action) (device.Actio
 			return device.ActionResult{}, fmt.Errorf("tap: invalid element ref %q", a.Ref)
 		}
 		args = []string{"press", a.Ref, "--settle"}
+	case device.ActionType:
+		if !refPattern.MatchString(a.Ref) {
+			return device.ActionResult{}, fmt.Errorf("type: invalid element ref %q", a.Ref)
+		}
+		if err := checkTypedText(a.Text); err != nil {
+			return device.ActionResult{}, err
+		}
+		args = []string{"fill", a.Ref, a.Text, "--settle"}
 	case device.ActionBack:
 		args = []string{"back", "--settle"}
 	case device.ActionDismissOverlay:
@@ -338,7 +347,14 @@ func (c *Controller) Execute(ctx context.Context, a device.Action) (device.Actio
 
 	data, err := call(ctx, c.runner, args, nil)
 	if err != nil {
+		if a.Kind == device.ActionType {
+			err = scrubToolError(err, a.Text)
+		}
 		return device.ActionResult{}, err
+	}
+	if a.Kind == device.ActionType {
+		// The tool's own message may repeat the text; say only how much was typed.
+		return device.ActionResult{OK: true, Summary: fmt.Sprintf("typed %d characters into %s", utf8.RuneCountInString(a.Text), a.Ref)}, nil
 	}
 	var payload struct {
 		Message string `json:"message"`
@@ -350,4 +366,37 @@ func (c *Controller) Execute(ctx context.Context, a device.Action) (device.Actio
 		res.Path = a.Path
 	}
 	return res, nil
+}
+
+// maxTypedText bounds what one type action may write.
+const maxTypedText = 256
+
+// checkTypedText rejects text that cannot be passed safely as one argument.
+// The message never contains the text itself: it can be a password.
+func checkTypedText(s string) error {
+	if s == "" {
+		return errors.New("type: text is empty")
+	}
+	if len(s) > maxTypedText {
+		return fmt.Errorf("type: text is longer than %d bytes", maxTypedText)
+	}
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			return errors.New("type: text contains a control character")
+		}
+	}
+	return nil
+}
+
+// scrubToolError removes the typed text from a tool error before it travels on.
+func scrubToolError(err error, text string) error {
+	var te *device.ToolError
+	if errors.As(err, &te) {
+		return &device.ToolError{
+			Code:    te.Code,
+			Message: strings.ReplaceAll(te.Message, text, "***"),
+			Hint:    strings.ReplaceAll(te.Hint, text, "***"),
+		}
+	}
+	return errors.New(strings.ReplaceAll(err.Error(), text, "***"))
 }

@@ -60,10 +60,12 @@ type Observation struct {
 type ActionKind string
 
 const (
-	ActionLaunch     ActionKind = "launch"
-	ActionStop       ActionKind = "stop"
-	ActionTap        ActionKind = "tap"
-	ActionBack       ActionKind = "back"
+	ActionLaunch ActionKind = "launch"
+	ActionStop   ActionKind = "stop"
+	ActionTap    ActionKind = "tap"
+	ActionBack   ActionKind = "back"
+	// ActionType replaces the text of an input field.
+	ActionType       ActionKind = "type"
 	ActionScreenshot ActionKind = "screenshot"
 	// ActionDismissOverlay closes a development overlay (for example the React Native warning banner).
 	ActionDismissOverlay ActionKind = "dismiss-overlay"
@@ -82,8 +84,12 @@ type Action struct {
 	MetroHost string `json:"metroHost,omitempty"`
 	MetroPort int    `json:"metroPort,omitempty"`
 
-	// Ref is the element reference from the latest observation, for tap.
+	// Ref is the element reference from the latest observation, for tap and type.
 	Ref string `json:"ref,omitempty"`
+
+	// Text is what type writes into the field. It may be a secret (a test
+	// password): it is never echoed in results or errors.
+	Text string `json:"text,omitempty"`
 
 	// Path is where a screenshot is written.
 	Path string `json:"path,omitempty"`

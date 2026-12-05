@@ -285,3 +285,47 @@ func TestDismissOverlayBuildsArguments(t *testing.T) {
 		t.Fatalf("args = %v, want %v", r.calls[0], want)
 	}
 }
+
+func TestTypeBuildsArgumentsAndHidesTheText(t *testing.T) {
+	// The tool echoes the text in its message; the result must not.
+	r := &fakeRunner{stdout: []byte(`{"success":true,"data":{"message":"Filled @e5 with s3cret-pw"}}`)}
+	c := NewController(r, "UDID-1")
+	res, err := c.Execute(context.Background(), device.Action{Kind: device.ActionType, Ref: "@e5", Text: "s3cret-pw"})
+	if err != nil || !res.OK {
+		t.Fatalf("type: %v %+v", err, res)
+	}
+	want := []string{"fill", "@e5", "s3cret-pw", "--settle", "--session", "snjo-UDID-1", "--json"}
+	if !reflect.DeepEqual(r.calls[0], want) {
+		t.Fatalf("type args = %v, want %v", r.calls[0], want)
+	}
+	if strings.Contains(res.Summary, "s3cret-pw") || res.Summary != "typed 9 characters into @e5" {
+		t.Fatalf("summary = %q", res.Summary)
+	}
+}
+
+func TestTypeErrorsDoNotRepeatTheText(t *testing.T) {
+	r := &fakeRunner{stdout: []byte(`{"success":false,"error":{"code":"COMMAND_FAILED","message":"cannot fill s3cret-pw here","hint":"retry s3cret-pw"}}`)}
+	c := NewController(r, "UDID-1")
+	_, err := c.Execute(context.Background(), device.Action{Kind: device.ActionType, Ref: "@e5", Text: "s3cret-pw"})
+	var te *device.ToolError
+	if !errors.As(err, &te) {
+		t.Fatalf("want a ToolError, got %v", err)
+	}
+	if strings.Contains(te.Message+te.Hint, "s3cret-pw") || te.Code != "COMMAND_FAILED" {
+		t.Fatalf("error leaks the text: %+v", te)
+	}
+}
+
+func TestTypeRejectsBadInput(t *testing.T) {
+	c := NewController(&fakeRunner{}, "UDID-1")
+	for name, a := range map[string]device.Action{
+		"bad ref":  {Kind: device.ActionType, Ref: "e5", Text: "x"},
+		"empty":    {Kind: device.ActionType, Ref: "@e5"},
+		"newline":  {Kind: device.ActionType, Ref: "@e5", Text: "a\nb"},
+		"too long": {Kind: device.ActionType, Ref: "@e5", Text: strings.Repeat("a", maxTypedText+1)},
+	} {
+		if _, err := c.Execute(context.Background(), a); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+}
