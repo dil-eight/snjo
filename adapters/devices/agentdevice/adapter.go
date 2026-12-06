@@ -207,6 +207,7 @@ type snapshotPayload struct {
 		Enabled            *bool  `json:"enabled"`
 		Hittable           bool   `json:"hittable"`
 		HiddenContentBelow bool   `json:"hiddenContentBelow"`
+		Selected           bool   `json:"selected"`
 		Depth              int    `json:"depth"`
 		Rect               struct {
 			X      float64 `json:"x"`
@@ -277,7 +278,7 @@ func (c *Controller) observeOnce(ctx context.Context) (device.Observation, error
 		el := device.Element{
 			Ref: "@" + n.Ref, Kind: n.Kind, Label: n.Label, Identifier: n.Identifier,
 			Enabled: n.Enabled == nil || *n.Enabled, Hittable: n.Hittable,
-			HiddenContentBelow: n.HiddenContentBelow, Depth: n.Depth,
+			HiddenContentBelow: n.HiddenContentBelow, Selected: n.Selected, Depth: n.Depth,
 			Rect: device.Rect{X: n.Rect.X, Y: n.Rect.Y, Width: n.Rect.Width, Height: n.Rect.Height},
 		}
 		switch v := n.Value.(type) {
@@ -333,6 +334,16 @@ func (c *Controller) Execute(ctx context.Context, a device.Action) (device.Actio
 		args = []string{"fill", a.Ref, a.Text, "--settle"}
 	case device.ActionBack:
 		args = []string{"back", "--settle"}
+	case device.ActionSwipe:
+		for _, v := range []int{a.X1, a.Y1, a.X2, a.Y2} {
+			if v < 0 || v > maxSwipeCoordinate {
+				return device.ActionResult{}, fmt.Errorf("swipe: coordinate %d is outside 0..%d", v, maxSwipeCoordinate)
+			}
+		}
+		if a.X1 == a.X2 && a.Y1 == a.Y2 {
+			return device.ActionResult{}, errors.New("swipe: the start and the end are the same point")
+		}
+		args = []string{"swipe", strconv.Itoa(a.X1), strconv.Itoa(a.Y1), strconv.Itoa(a.X2), strconv.Itoa(a.Y2), "--settle"}
 	case device.ActionDismissOverlay:
 		args = []string{"react-native", "dismiss-overlay"}
 	case device.ActionScreenshot:
@@ -367,6 +378,9 @@ func (c *Controller) Execute(ctx context.Context, a device.Action) (device.Actio
 	}
 	return res, nil
 }
+
+// maxSwipeCoordinate bounds a swipe point; no screen is larger.
+const maxSwipeCoordinate = 10000
 
 // maxTypedText bounds what one type action may write.
 const maxTypedText = 256

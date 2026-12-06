@@ -185,6 +185,49 @@ func TestTapAndBackBuildArguments(t *testing.T) {
 	}
 }
 
+func TestSwipeBuildsArguments(t *testing.T) {
+	r := &fakeRunner{stdout: []byte(`{"success":true,"data":{"message":"Swiped"}}`)}
+	c := NewController(r, "UDID-1")
+	_, err := c.Execute(context.Background(), device.Action{Kind: device.ActionSwipe, X1: 320, Y1: 350, X2: 80, Y2: 350})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"swipe", "320", "350", "80", "350", "--settle", "--session", "snjo-UDID-1", "--json"}
+	if !reflect.DeepEqual(r.calls[0], want) {
+		t.Fatalf("swipe args = %v, want %v", r.calls[0], want)
+	}
+}
+
+func TestSwipeRejectsBadPoints(t *testing.T) {
+	cases := map[string]device.Action{
+		"negative":   {Kind: device.ActionSwipe, X1: -1, Y1: 10, X2: 50, Y2: 10},
+		"too large":  {Kind: device.ActionSwipe, X1: 10, Y1: 10, X2: maxSwipeCoordinate + 1, Y2: 10},
+		"same point": {Kind: device.ActionSwipe, X1: 10, Y1: 10, X2: 10, Y2: 10},
+	}
+	for name, a := range cases {
+		r := &fakeRunner{}
+		if _, err := NewController(r, "U").Execute(context.Background(), a); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+		if len(r.calls) != 0 {
+			t.Errorf("%s: the tool must not be called, got %v", name, r.calls)
+		}
+	}
+}
+
+func TestObserveCarriesTheSelectedState(t *testing.T) {
+	r := &fakeRunner{stdout: []byte(`{"success":true,"data":{"nodes":[` +
+		`{"ref":"e1","kind":"tab","label":"Balanced","selected":false,"enabled":true,"hittable":true},` +
+		`{"ref":"e2","kind":"tab","label":"Aggressive","selected":true,"enabled":true,"hittable":true}]}}`)}
+	obs, err := NewController(r, "U").Observe(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if obs.Elements[0].Selected || !obs.Elements[1].Selected {
+		t.Fatalf("selected = %v, %v", obs.Elements[0].Selected, obs.Elements[1].Selected)
+	}
+}
+
 func TestScreenshotAndStop(t *testing.T) {
 	ok := []byte(`{"success":true,"data":{"path":"/tmp/x.png"}}`)
 

@@ -39,8 +39,10 @@ type Element struct {
 	Enabled            bool   `json:"enabled"`
 	Hittable           bool   `json:"hittable"`
 	HiddenContentBelow bool   `json:"hiddenContentBelow,omitempty"`
-	Rect               Rect   `json:"rect"`
-	Depth              int    `json:"depth"`
+	// Selected is true for the current choice of its group: a tab, a segment, a card.
+	Selected bool `json:"selected,omitempty"`
+	Rect     Rect `json:"rect"`
+	Depth    int  `json:"depth"`
 }
 
 // Observation is a snapshot of what the app currently shows.
@@ -64,6 +66,8 @@ const (
 	ActionStop   ActionKind = "stop"
 	ActionTap    ActionKind = "tap"
 	ActionBack   ActionKind = "back"
+	// ActionSwipe drags a finger from (X1, Y1) to (X2, Y2), in screen points.
+	ActionSwipe ActionKind = "swipe"
 	// ActionType replaces the text of an input field.
 	ActionType       ActionKind = "type"
 	ActionScreenshot ActionKind = "screenshot"
@@ -93,6 +97,13 @@ type Action struct {
 
 	// Path is where a screenshot is written.
 	Path string `json:"path,omitempty"`
+
+	// X1, Y1, X2, Y2 are the start and end points of a swipe, in screen points.
+	// An absent coordinate is zero, which is a valid one.
+	X1 int `json:"x1,omitempty"`
+	Y1 int `json:"y1,omitempty"`
+	X2 int `json:"x2,omitempty"`
+	Y2 int `json:"y2,omitempty"`
 }
 
 // ActionResult reports what an executed action did.

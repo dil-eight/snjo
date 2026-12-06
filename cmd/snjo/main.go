@@ -198,6 +198,9 @@ func renderText(o device.Observation) string {
 		if !e.Enabled {
 			b.WriteString(" [disabled]")
 		}
+		if e.Selected {
+			b.WriteString(" [selected]")
+		}
 		if e.HiddenContentBelow {
 			b.WriteString(" [content below hidden]")
 		}
