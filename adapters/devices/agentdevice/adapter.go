@@ -334,6 +334,13 @@ func (c *Controller) Execute(ctx context.Context, a device.Action) (device.Actio
 		args = []string{"fill", a.Ref, a.Text, "--settle"}
 	case device.ActionBack:
 		args = []string{"back", "--settle"}
+	case device.ActionTapPoint:
+		for _, v := range []int{a.X1, a.Y1} {
+			if v < 0 || v > maxSwipeCoordinate {
+				return device.ActionResult{}, fmt.Errorf("tap-point: coordinate %d is outside 0..%d", v, maxSwipeCoordinate)
+			}
+		}
+		args = []string{"press", strconv.Itoa(a.X1), strconv.Itoa(a.Y1), "--settle"}
 	case device.ActionSwipe:
 		for _, v := range []int{a.X1, a.Y1, a.X2, a.Y2} {
 			if v < 0 || v > maxSwipeCoordinate {

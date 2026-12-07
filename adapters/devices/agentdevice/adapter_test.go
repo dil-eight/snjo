@@ -198,6 +198,22 @@ func TestSwipeBuildsArguments(t *testing.T) {
 	}
 }
 
+func TestTapPointBuildsArguments(t *testing.T) {
+	r := &fakeRunner{stdout: []byte(`{"success":true,"data":{"message":"Tapped"}}`)}
+	c := NewController(r, "UDID-1")
+	if _, err := c.Execute(context.Background(), device.Action{Kind: device.ActionTapPoint, X1: 40, Y1: 62}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"press", "40", "62", "--settle", "--session", "snjo-UDID-1", "--json"}
+	if !reflect.DeepEqual(r.calls[0], want) {
+		t.Fatalf("tap-point args = %v, want %v", r.calls[0], want)
+	}
+	r = &fakeRunner{}
+	if _, err := NewController(r, "U").Execute(context.Background(), device.Action{Kind: device.ActionTapPoint, X1: -3, Y1: 5}); err == nil || len(r.calls) != 0 {
+		t.Fatalf("a negative point must be refused before the tool is called: %v %v", err, r.calls)
+	}
+}
+
 func TestSwipeRejectsBadPoints(t *testing.T) {
 	cases := map[string]device.Action{
 		"negative":   {Kind: device.ActionSwipe, X1: -1, Y1: 10, X2: 50, Y2: 10},

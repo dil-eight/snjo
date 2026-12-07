@@ -66,6 +66,9 @@ const (
 	ActionStop   ActionKind = "stop"
 	ActionTap    ActionKind = "tap"
 	ActionBack   ActionKind = "back"
+	// ActionTapPoint taps the screen at (X1, Y1), in screen points: for an element
+	// whose centre another element covers while a part of it is free.
+	ActionTapPoint ActionKind = "tap-point"
 	// ActionSwipe drags a finger from (X1, Y1) to (X2, Y2), in screen points.
 	ActionSwipe ActionKind = "swipe"
 	// ActionType replaces the text of an input field.
@@ -98,7 +101,8 @@ type Action struct {
 	// Path is where a screenshot is written.
 	Path string `json:"path,omitempty"`
 
-	// X1, Y1, X2, Y2 are the start and end points of a swipe, in screen points.
+	// X1, Y1, X2, Y2 are the start and end points of a swipe, in screen points;
+	// X1, Y1 alone are the point of a tap-point.
 	// An absent coordinate is zero, which is a valid one.
 	X1 int `json:"x1,omitempty"`
 	Y1 int `json:"y1,omitempty"`
